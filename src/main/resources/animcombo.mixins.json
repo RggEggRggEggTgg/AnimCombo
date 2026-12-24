@@ -1,1 +1,18 @@
-{"required":true,"minVersion":"0.8","package":"com.animcombo.mixin","compatibilityLevel":"JAVA_17","mixins":["DamageMixin"],"client":["client.PlayerModelMixin"],"injectors":{"defaultRequire":1}}
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.animcombo.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "DamageMixin",
+    "KnockbackMixin",
+    "HealingMixin"
+  ],
+  "client": [
+    "client.PlayerModelMixin",
+    "client.BipedPoseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
