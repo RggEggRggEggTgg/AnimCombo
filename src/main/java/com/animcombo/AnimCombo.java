@@ -77,8 +77,8 @@ public class AnimCombo implements ModInitializer {
   s.attacker=p.getUuid();s.last=now;s.kind=kind;s.zone=zone;
   if(chain){
    feedback(p,varied?"✦ Coordinated combo x"+s.hits:"Weak combo x"+s.hits,varied?SoundEvents.ENTITY_PLAYER_ATTACK_CRIT:SoundEvents.ENTITY_PLAYER_ATTACK_WEAK);
-   if(varied&&zone==3&&s.hits>=3) v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100,1));
-   if(varied&&zone==2&&side>0.15&&s.hits>=3){offhandInjury.put(v.getUuid(),now+100);v.stopUsingItem();}
+   if(varied&&zone==3&&s.hits>=3) v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100,2));
+   if(varied&&zone==2&&side>0.15&&s.hits>=3){offhandInjury.put(v.getUuid(),now+100);v.stopUsingItem();v.addStatusEffect(new StatusEffectInstance(StatusEffects.MINING_FATIGUE,100,3));}
    if(varied&&zone==1&&s.hits>=2){stunned.put(v.getUuid(),now+12);v.stopUsingItem();v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,12,6));}
   }
   if(p.getMainHandStack().getItem() instanceof AxeItem && p.fallDistance>1.5f && !p.isOnGround() && w instanceof ServerWorld sw){
