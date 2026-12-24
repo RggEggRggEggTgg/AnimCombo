@@ -52,6 +52,24 @@ public abstract class PlayerModelMixin {
             model.leftArm.pitch += 0.35f;
         }
 
+        StatusEffectInstance comboStep = entity.getStatusEffect(StatusEffects.LUCK);
+        if (comboStep != null) {
+            int step = comboStep.getAmplifier();
+            float pulse = (float) Math.sin(age * 1.15f) * 0.06f;
+            if (step == 0) {
+                model.rightArm.roll -= pulse + 0.08f;
+                model.body.yaw += pulse;
+            } else if (step == 1) {
+                model.body.pitch -= 0.10f + pulse;
+                model.rightArm.pitch -= 0.12f;
+                model.leftArm.pitch += 0.10f;
+            } else {
+                model.body.yaw -= 0.14f + pulse;
+                model.rightArm.roll += 0.12f;
+                model.leftArm.roll -= 0.10f;
+            }
+        }
+
         float swing = model.handSwingProgress;
         if (swing > 0.0f && swing < 1.0f) {
             float arc = (float) Math.sin(swing * Math.PI);
