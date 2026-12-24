@@ -1,6 +1,8 @@
 package com.animcombo;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.*;
 import net.minecraft.entity.effect.*;
@@ -24,6 +26,23 @@ public class AnimCombo implements ModInitializer {
   p.getWorld().playSound(null,p.getBlockPos(),sound,SoundCategory.PLAYERS,0.8f,1.2f);
  }
  public void onInitialize(){
+ AttackBlockCallback.EVENT.register((p,w,h,pos,dir)->{
+  if(w.isClient)return ActionResult.PASS;
+  if(stunned(p))return ActionResult.FAIL;
+  if(h==Hand.MAIN_HAND && p.getMainHandStack().getItem() instanceof AxeItem && p.fallDistance>1.5f && !p.isOnGround() && dir==net.minecraft.util.math.Direction.UP && w instanceof ServerWorld sw){
+   float power=Math.min(8,2+p.fallDistance*.5f);
+   for(LivingEntity e:sw.getEntitiesByClass(LivingEntity.class,p.getBoundingBox().expand(4),e->e!=p&&e.isAlive())){
+    if(e.squaredDistanceTo(p)>16)continue;
+    e.damage(p.getDamageSources().playerAttack(p),power);
+    Vec3d d=e.getPos().subtract(p.getPos());double n=Math.max(.1,Math.sqrt(d.x*d.x+d.z*d.z));
+    e.setVelocity(e.getVelocity().add(d.x/n*.45,0,d.z/n*.45));e.velocityModified=true;
+   }
+   sw.spawnParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+.1,p.getZ(),45,1.5,.08,1.5,.05);
+   feedback(p,"Shockwave!",SoundEvents.ENTITY_GENERIC_EXPLODE);
+  }
+  return ActionResult.PASS;
+ });
+ UseItemCallback.EVENT.register((p,w,h)->stunned(p)?TypedActionResult.fail(p.getStackInHand(h)):TypedActionResult.pass(p.getStackInHand(h)));
  AttackEntityCallback.EVENT.register((p,w,h,t,hit)->{
   if(w.isClient || !(t instanceof LivingEntity v) || p.isSpectator())return ActionResult.PASS;
   if(stunned(p))return ActionResult.FAIL;
@@ -43,7 +62,7 @@ public class AnimCombo implements ModInitializer {
   s.attacker=p.getUuid();s.last=now;s.kind=kind;s.zone=zone;
   if(chain){
    feedback(p,varied?"✦ Coordinated combo x"+s.hits:"Weak combo x"+s.hits,varied?SoundEvents.ENTITY_PLAYER_ATTACK_CRIT:SoundEvents.ENTITY_PLAYER_ATTACK_WEAK);
-   if(varied&&zone==1&&s.hits>=2){stunned.put(v.getUuid(),now+12);v.stopUsingItem();}
+   if(varied&&zone==1&&s.hits>=2){stunned.put(v.getUuid(),now+12);v.stopUsingItem();v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,12,6));}
   }
   if(p.getMainHandStack().getItem() instanceof AxeItem && p.fallDistance>1.5f && !p.isOnGround() && w instanceof ServerWorld sw){
    float power=Math.min(8,2+p.fallDistance*.5f);
