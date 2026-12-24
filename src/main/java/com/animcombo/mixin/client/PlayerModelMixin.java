@@ -4,6 +4,7 @@ import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.*;
+import net.minecraft.entity.effect.StatusEffects;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -12,6 +13,11 @@ public abstract class PlayerModelMixin {
  @Inject(method="setAngles",at=@At("TAIL"))
  private void animcombo$pose(LivingEntity entity,float a,float b,float age,float yaw,float pitch,CallbackInfo ci){
   BipedEntityModel<?> model=(BipedEntityModel<?>)(Object)this;
+  PlayerEntityModel<?> playerModel=(PlayerEntityModel<?>)(Object)this;
+  float armScale=entity.hasStatusEffect(StatusEffects.MINING_FATIGUE)&&entity.getStatusEffect(StatusEffects.MINING_FATIGUE).getAmplifier()==3?0:1;
+  float legScale=entity.hasStatusEffect(StatusEffects.SLOWNESS)&&entity.getStatusEffect(StatusEffects.SLOWNESS).getAmplifier()==2?0:1;
+  playerModel.leftSleeve.xScale=playerModel.leftSleeve.yScale=playerModel.leftSleeve.zScale=armScale;
+  playerModel.leftPants.xScale=playerModel.leftPants.yScale=playerModel.leftPants.zScale=legScale;
   float swing=model.handSwingProgress;
   if(swing>0 && swing<1){
    float arc=(float)Math.sin(swing*Math.PI);
