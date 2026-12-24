@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"animcombo","version":"0.1.0","name":"AnimCombo","environment":"*","entrypoints":{"main":["com.animcombo.AnimCombo"]},"depends":{"fabricloader":">=0.15.11","minecraft":"~1.20.1","java":">=17","fabric-api":"*"}}
