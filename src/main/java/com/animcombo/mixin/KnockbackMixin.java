@@ -12,7 +12,8 @@ public abstract class KnockbackMixin {
     @Inject(method = "takeKnockback", at = @At("HEAD"), cancellable = true)
     private void animcombo$stableComboReaction(double strength, double x, double z, CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
-        if (!AnimCombo.combos.containsKey(entity.getUuid())) return;
+        AnimCombo.ComboState state = AnimCombo.combos.get(entity.getUuid());
+        if (state == null || entity.getWorld().getTime() - state.lastHit > 8) return;
         double length = Math.sqrt(x * x + z * z);
         if (length > 0.0001) {
             entity.setVelocity(entity.getVelocity().add(-x / length * strength * 0.35, 0, -z / length * strength * 0.35));
