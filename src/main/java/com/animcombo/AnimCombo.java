@@ -18,6 +18,7 @@ import java.util.*;
 public class AnimCombo implements ModInitializer {
  public static final Map<UUID,State> states=new HashMap<>();
  public static final Map<UUID,Long> stunned=new HashMap<>();
+ public static final Map<UUID,Long> offhandInjury=new HashMap<>();
  public static class State { UUID attacker; long last; int hits,kind,zone; float multiplier=1; }
  public static boolean stunned(LivingEntity e){return stunned.getOrDefault(e.getUuid(),0L)>e.getWorld().getTime();}
  public static float multiplier(LivingEntity e){State s=states.get(e.getUuid());return s==null?1:s.multiplier;}
@@ -54,7 +55,7 @@ public class AnimCombo implements ModInitializer {
   }
   return ActionResult.PASS;
  });
- UseItemCallback.EVENT.register((p,w,h)->stunned(p)?TypedActionResult.fail(p.getStackInHand(h)):TypedActionResult.pass(p.getStackInHand(h)));
+ UseItemCallback.EVENT.register((p,w,h)->(stunned(p)||(h==Hand.OFF_HAND&&offhandInjury.getOrDefault(p.getUuid(),0L)>w.getTime()))?TypedActionResult.fail(p.getStackInHand(h)):TypedActionResult.pass(p.getStackInHand(h)));
  AttackEntityCallback.EVENT.register((p,w,h,t,hit)->{
   if(w.isClient || !(t instanceof LivingEntity v) || p.isSpectator())return ActionResult.PASS;
   if(stunned(p))return ActionResult.FAIL;
@@ -67,6 +68,7 @@ public class AnimCombo implements ModInitializer {
   Vec3d pos=hit!=null?hit.getPos():v.getBoundingBox().raycast(p.getEyePos(),p.getEyePos().add(p.getRotationVec(1).multiply(4))).orElse(v.getPos().add(0,v.getHeight()*.6,0));
   double height=(pos.y-v.getY())/Math.max(.1,v.getHeight());
   int zone=height>.78?1:height>.45?2:3;
+  double side=pos.subtract(v.getPos()).dotProduct(new Vec3d(Math.cos(Math.toRadians(v.getYaw())),0,Math.sin(Math.toRadians(v.getYaw()))));
   boolean chain=p.getUuid().equals(s.attacker)&&now-s.last<=16;
   boolean varied=chain&&(kind!=s.kind||zone!=s.zone);
   s.hits=chain?s.hits+1:1;
@@ -75,6 +77,8 @@ public class AnimCombo implements ModInitializer {
   s.attacker=p.getUuid();s.last=now;s.kind=kind;s.zone=zone;
   if(chain){
    feedback(p,varied?"✦ Coordinated combo x"+s.hits:"Weak combo x"+s.hits,varied?SoundEvents.ENTITY_PLAYER_ATTACK_CRIT:SoundEvents.ENTITY_PLAYER_ATTACK_WEAK);
+   if(varied&&zone==3&&s.hits>=3) v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100,1));
+   if(varied&&zone==2&&side>0.15&&s.hits>=3){offhandInjury.put(v.getUuid(),now+100);v.stopUsingItem();}
    if(varied&&zone==1&&s.hits>=2){stunned.put(v.getUuid(),now+12);v.stopUsingItem();v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,12,6));}
   }
   if(p.getMainHandStack().getItem() instanceof AxeItem && p.fallDistance>1.5f && !p.isOnGround() && w instanceof ServerWorld sw){
@@ -94,6 +98,7 @@ public class AnimCombo implements ModInitializer {
   long now=server.getOverworld().getTime();
   states.entrySet().removeIf(e->now-e.getValue().last>40);
   stunned.entrySet().removeIf(e->e.getValue()<=now);
+  offhandInjury.entrySet().removeIf(e->e.getValue()<=now);
  });
  }
 }
