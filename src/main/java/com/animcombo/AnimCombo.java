@@ -187,6 +187,11 @@ public class AnimCombo implements ModInitializer {
             state.lastHit = now;
             state.weapon = weapon;
             state.zone = zone;
+            if (continuing) {
+                // A short, invisible Luck effect synchronizes the combo step to clients
+                // without changing attack damage or movement.
+                player.addStatusEffect(new StatusEffectInstance(StatusEffects.LUCK, 6, (state.hits - 1) % 3, false, false, false));
+            }
 
             if (continuing) {
                 String kind = changed ? "COMBO" : "REPEATED HIT";
