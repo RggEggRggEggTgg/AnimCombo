@@ -39,9 +39,9 @@ public class AnimCombo implements ModInitializer {
         return stunned.getOrDefault(entity.getUuid(), 0L) > entity.getWorld().getTime();
     }
 
-    public static float damageScale(LivingEntity victim) {
+    public static float damageScale(LivingEntity victim, LivingEntity attacker) {
         ComboState state = combos.get(victim.getUuid());
-        return state == null ? 1.0f : state.damageScale;
+        return state == null || !attacker.getUuid().equals(state.attacker) ? 1.0f : state.damageScale;
     }
 
     private static void message(PlayerEntity player, String value, SoundEvent sound) {
