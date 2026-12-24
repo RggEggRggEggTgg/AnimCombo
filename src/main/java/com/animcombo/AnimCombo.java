@@ -25,9 +25,21 @@ public class AnimCombo implements ModInitializer {
   p.sendMessage(Text.literal(msg),true);
   p.getWorld().playSound(null,p.getBlockPos(),sound,SoundCategory.PLAYERS,0.8f,1.2f);
  }
+ public static boolean escape(PlayerEntity p){
+  State s=states.get(p.getUuid());
+  ItemStack shield=p.getOffHandStack();
+  if(stunned(p)||s==null||s.hits<2||p.getWorld().getTime()-s.last>16||!(shield.getItem() instanceof ShieldItem))return false;
+  states.remove(p.getUuid());
+  p.addExhaustion(4.0f);
+  shield.damage(80,p,e->e.sendToolBreakStatus(Hand.OFF_HAND));
+  p.stopUsingItem();
+  feedback(p,"Combo break!",SoundEvents.ITEM_SHIELD_BREAK);
+  return true;
+ }
  public void onInitialize(){
  AttackBlockCallback.EVENT.register((p,w,h,pos,dir)->{
   if(w.isClient)return ActionResult.PASS;
+  if(escape(p))return ActionResult.FAIL;
   if(stunned(p))return ActionResult.FAIL;
   if(h==Hand.MAIN_HAND && p.getMainHandStack().getItem() instanceof AxeItem && p.fallDistance>1.5f && !p.isOnGround() && dir==net.minecraft.util.math.Direction.UP && w instanceof ServerWorld sw){
    float power=Math.min(8,2+p.fallDistance*.5f);
@@ -46,6 +58,7 @@ public class AnimCombo implements ModInitializer {
  AttackEntityCallback.EVENT.register((p,w,h,t,hit)->{
   if(w.isClient || !(t instanceof LivingEntity v) || p.isSpectator())return ActionResult.PASS;
   if(stunned(p))return ActionResult.FAIL;
+  if(escape(p))return ActionResult.FAIL;
   if(p.getAttackCooldownProgress(0.5f)<0.7f)return ActionResult.PASS;
   long now=w.getTime();
   State s=states.computeIfAbsent(v.getUuid(),k->new State());
